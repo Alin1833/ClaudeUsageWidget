@@ -9,6 +9,7 @@ namespace ClaudeUsageWidget;
 public partial class App : Application
 {
     private MainWindow? _window;
+    private TrayIconController? _tray;
     private DispatcherTimer? _fetchTimer;
     private DispatcherTimer? _tickTimer;
 
@@ -30,6 +31,7 @@ public partial class App : Application
         var vm = new MainViewModel(service);
 
         _window = new MainWindow(vm, settings);
+        _tray = new TrayIconController(vm, _window, settings, Shutdown);
 
         _fetchTimer = new DispatcherTimer
         { Interval = TimeSpan.FromSeconds(settings.Current.RefreshIntervalSeconds) };
@@ -40,8 +42,14 @@ public partial class App : Application
         _tickTimer.Tick += (_, _) => vm.Tick();
         _tickTimer.Start();
 
-        _window.Show();
+        if (settings.Current.WidgetVisible) _window.Show();
         _ = vm.RefreshAsync();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        base.OnExit(e);
     }
 
     public void SetRefreshInterval(int seconds)
