@@ -32,4 +32,21 @@ public sealed class CredentialsStore
             return new CredentialsResult(null, CredentialsError.ParseError);
         }
     }
+
+    public void Save(OAuthCredentials updated)
+    {
+        var root = JsonNode.Parse(File.ReadAllText(_path)) ?? new JsonObject();
+        if (root["claudeAiOauth"] is not JsonObject oauth)
+        {
+            oauth = new JsonObject();
+            root["claudeAiOauth"] = oauth;
+        }
+        oauth["accessToken"] = updated.AccessToken;
+        oauth["refreshToken"] = updated.RefreshToken;
+        oauth["expiresAt"] = updated.ExpiresAt.ToUnixTimeMilliseconds();
+
+        var tmp = _path + ".tmp";
+        File.WriteAllText(tmp, root.ToJsonString());
+        File.Move(tmp, _path, overwrite: true);
+    }
 }

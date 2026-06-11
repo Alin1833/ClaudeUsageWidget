@@ -46,4 +46,32 @@ public sealed class CredentialsStoreTests : IDisposable
         File.WriteAllText(_path, """{"somethingElse":true}""");
         Assert.Equal(CredentialsError.ParseError, new CredentialsStore(_path).Read().Error);
     }
+
+    [Fact]
+    public void Save_UpdatesTokens_AndPreservesForeignFields()
+    {
+        File.WriteAllText(_path, ValidJson);
+        var store = new CredentialsStore(_path);
+        var updated = new OAuthCredentials("new-access", "new-refresh",
+            DateTimeOffset.FromUnixTimeMilliseconds(1781200000000), "pro");
+
+        store.Save(updated);
+
+        var reread = store.Read();
+        Assert.Equal("new-access", reread.Credentials!.AccessToken);
+        Assert.Equal("new-refresh", reread.Credentials.RefreshToken);
+        Assert.Equal(1781200000000, reread.Credentials.ExpiresAt.ToUnixTimeMilliseconds());
+        // foreign fields survive a save round-trip
+        var raw = File.ReadAllText(_path);
+        Assert.Contains("rateLimitTier", raw);
+        Assert.Contains("user:inference", raw);
+    }
+
+    [Fact]
+    public void Save_LeavesNoTempFileBehind()
+    {
+        File.WriteAllText(_path, ValidJson);
+        new CredentialsStore(_path).Save(new OAuthCredentials("a", "r", DateTimeOffset.UtcNow, "pro"));
+        Assert.False(File.Exists(_path + ".tmp"));
+    }
 }
