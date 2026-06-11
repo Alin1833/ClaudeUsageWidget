@@ -1,0 +1,9 @@
+<UserControl x:Class="ClaudeUsageWidget.Controls.UsageBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="8">
+    <Grid>
+        <Border Background="#2A2B3A" CornerRadius="4"/>
+        <Border x:Name="Fill" HorizontalAlignment="Left" CornerRadius="4" Width="0"/>
+    </Grid>
+</UserControl>
